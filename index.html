@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>CHANCELLERY OF LATVERIA // SECURE GATEWAY</title>
-  <script src="https://unpkg.com"></script>
+  <script src="https://unpkg.com"/nostr-tools@1.17.0/lib/nostr.bundle.js></script>
   <style>
     :root { --bg:#060807; --panel:#0b0e0c; --sub:#070a08; --brd:#19241d; --brd2:#2a4736; --txt:#cdd6d1; --mut:#5c6b62; --acc:#24824e; --err:#a33636; }
     * { box-sizing:border-box; margin:0; padding:0; }
@@ -144,7 +144,7 @@
     </div>
   </div>
   <script>
-    const HASH = "e0ba6c4c63c01e62651c1b3025ca6d90d693e6eb04d3d3f964e3d0a041eb1b0d";
+    const HASH = "99118a2d6f23240fe5739d206aef9fca915cd358b6cb1c430ae21015bce80f03";
     const RELAYS = ["wss://relay.damus.io", "wss://nos.lol", "wss://relay.primal.net"];
     let mKey = null, socks = [], seen = new Set(), sk = null, pk = null;
 
