@@ -1,30 +1,287 @@
-  <script>
-    function updateClock() {
-      const now = new Date();
-      const str = now.toLocaleTimeString('en-GB', { timeZone: 'Europe/Warsaw', hour12: false });
-      document.getElementById('clock').textContent = 'DOOMSTADT ' + str + ' CET';
-    }
-    setInterval(updateClock, 1000);
-    updateClock();
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CHANCELLERY OF LATVERIA // SECURE GATEWAY</title>
+  <script src="https://unpkg.com"></script>
+  <style>
+    :root { --bg:#060807; --panel:#0b0e0c; --sub:#070a08; --brd:#19241d; --brd2:#2a4736; --txt:#cdd6d1; --mut:#5c6b62; --acc:#24824e; --err:#a33636; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { background:var(--bg); color:var(--txt); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px; }
+    .box { width:100%; max-width:860px; background:var(--panel); border:1px solid var(--brd); padding:34px; transition:all .3s; }
+    .box.open { border-color:var(--brd2); box-shadow:0 0 40px rgba(36,130,78,.15); }
+    .top { display:flex; justify-content:space-between; font:11px "Courier New",monospace; color:var(--mut); border-bottom:1px solid var(--brd); padding-bottom:12px; margin-bottom:24px; letter-spacing:.08em; }
+    .dot { display:inline-block; width:7px; height:7px; background:var(--acc); border-radius:50%; margin-right:6px; }
+    .eye { font:11px "Courier New",monospace; color:var(--acc); letter-spacing:.14em; text-transform:uppercase; margin-bottom:6px; }
+    h1 { font-size:21px; color:#fff; letter-spacing:.04em; margin-bottom:20px; }
+    .g3 { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:20px; }
+    .cell { border:1px solid var(--brd); padding:11px 13px; background:var(--sub); }
+    .cl { font:10px "Courier New",monospace; color:var(--mut); text-transform:uppercase; margin-bottom:4px; }
+    .cv { font:12px "Courier New",monospace; color:var(--txt); }
+    p { font-size:14px; line-height:1.6; color:#9ba6a0; margin-bottom:12px; }
+    .auth { margin-top:24px; padding-top:20px; border-top:1px solid var(--brd); }
+    .lbl { display:block; font:10px "Courier New",monospace; color:var(--mut); letter-spacing:.08em; text-transform:uppercase; margin-bottom:7px; }
+    .row { display:flex; gap:8px; margin-bottom:10px; }
+    input, textarea { width:100%; background:#040605; border:1px solid var(--brd); color:#fff; padding:9px 11px; font:12px "Courier New",monospace; outline:none; }
+    textarea { resize:vertical; min-height:80px; }
+    input:focus, textarea:focus { border-color:var(--acc); }
+    button { background:#090d0b; border:1px solid var(--brd); color:var(--txt); padding:9px 13px; font:11px "Courier New",monospace; letter-spacing:.06em; cursor:pointer; white-space:nowrap; }
+    button:hover, button.act { border-color:var(--acc); color:#fff; background:rgba(36,130,78,.14); }
+    #msg { margin-top:6px; font:11px "Courier New",monospace; color:var(--err); min-height:15px; }
+    #priv { display:none; }
+    .tabs { display:flex; gap:6px; border-bottom:1px solid var(--brd); padding-bottom:10px; margin-bottom:18px; flex-wrap:wrap; }
+    .pane { display:none; } .pane.act { display:block; }
+    .feed { background:#040605; border:1px solid var(--brd); height:270px; overflow-y:auto; padding:12px; margin-bottom:10px; font:12px "Courier New",monospace; }
+    .line { margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid #0e1411; }
+    .meta { display:flex; justify-content:space-between; font-size:10px; color:var(--acc); margin-bottom:3px; }
+    .ctxt { color:#fff; font-size:13px; word-break:break-word; margin-bottom:3px; }
+    .csub { font-size:9px; color:#36473d; word-break:break-all; }
+    .out { background:#040605; border:1px solid var(--brd); padding:11px; font:12px "Courier New",monospace; color:var(--acc); word-break:break-all; min-height:42px; margin-top:8px; }
+    .drop { border:1px dashed var(--brd2); padding:18px; text-align:center; font:12px "Courier New",monospace; color:var(--mut); cursor:pointer; margin-bottom:10px; }
+    .foot { margin-top:22px; padding-top:12px; border-top:1px solid var(--brd); display:flex; justify-content:space-between; align-items:center; font:11px "Courier New",monospace; color:var(--mut); }
+    @media(max-width:640px){ .g3{grid-template-columns:1fr;} .row{flex-direction:column;} .box{padding:20px;} }
+  </style>
+</head>
+<body>
+  <div class="box" id="box">
+    <div class="top">
+      <span><span class="dot"></span><span id="nlabel">NODE: DOOMSTADT-01 // ENCRYPTED</span></span>
+      <span id="clk">CET --:--:--</span>
+    </div>
 
-    function verify() {
-      const val = document.getElementById('cipher').value.trim();
-      const msg = document.getElementById('msg');
-      
-      // TUTAJ WPISZ SWOJE HASŁO ZAMIAST DOOMSTADT-01
-      if (val === 'DOOMSTADT-01') {
-        msg.style.color = '#24824e';
-        msg.textContent = 'CLEARANCE VERIFIED // DIRECT CHANNEL OPEN. SOVEREIGN STATUS: ACTIVE.';
-      } else if (!val) {
-        msg.style.color = '#8a2c2c';
-        msg.textContent = 'ERROR: EMPTY CREDENTIAL PAYLOAD.';
-      } else {
-        msg.style.color = '#8a2c2c';
-        msg.textContent = 'ACCESS DENIED // KEY SIGNATURE NOT RECOGNIZED BY DOOMSTADT CORE.';
-      }
-      document.getElementById('cipher').value = '';
+    <div id="pub">
+      <div class="eye">Sovereign State of Latveria</div>
+      <h1>CHANCELLERY OF VICTOR VON DOOM</h1>
+      <div class="g3">
+        <div class="cell"><div class="cl">Jurisdiction</div><div class="cv">Castle Doom / Direct</div></div>
+        <div class="cell"><div class="cl">Protocol</div><div class="cv">Sovereign Decree 01</div></div>
+        <div class="cell"><div class="cl">Channel Status</div><div class="cv">Restricted / Monitored</div></div>
+      </div>
+      <p>This gateway serves as the official diplomatic and scientific relay for the Office of the Sovereign. Direct correspondence is restricted to verified heads of state, accredited envoys, and authorized research directors.</p>
+      <p>All external queries routed through this node are logged and evaluated automatically. Unsolicited transmissions receive no acknowledgment.</p>
+      <div class="auth">
+        <label class="lbl" for="key">MASTER DECRYPTION KEY</label>
+        <div class="row">
+          <input type="password" id="key" placeholder="ENTER MASTER PASSPHRASE TO DECRYPT CHANNEL...">
+          <button type="button" onclick="auth()">DECRYPT & ENTER</button>
+        </div>
+        <div id="msg"></div>
+      </div>
+    </div>
+
+    <div id="priv">
+      <div class="eye">CLEARANCE LEVEL: SOVEREIGN // SESSION DECRYPTED</div>
+      <h1>LATVERIAN CRYPTOGRAPHIC & RELAY COMMAND</h1>
+      <div class="tabs">
+        <button type="button" class="act" onclick="tab('chat',this)">01 // DECRYPTED CHAT</button>
+        <button type="button" onclick="tab('aes',this)">02 // AES-256 CIPHER</button>
+        <button type="button" onclick="tab('sha',this)">03 // SHA-256 INSPECTOR</button>
+        <button type="button" onclick="tab('gen',this)">04 // KEY GENERATOR</button>
+        <button type="button" onclick="tab('vlt',this)">05 // LOCAL VAULT</button>
+      </div>
+
+      <div id="p-chat" class="pane act">
+        <div class="row">
+          <div style="flex:1"><label class="lbl">Active Callsign</label><input id="alias" value="V. VON DOOM" maxlength="20"></div>
+          <div style="display:flex;align-items:flex-end"><button type="button" onclick="sync()">RE-SYNC MESH</button></div>
+        </div>
+        <div class="lbl" id="rstat">RELAY STATUS: STANDBY</div>
+        <div class="feed" id="feed"></div>
+        <div class="row" style="margin:0">
+          <input id="cin" placeholder="Write message (auto-encrypted with Master Key)...">
+          <button type="button" onclick="send()">TRANSMIT</button>
+        </div>
+      </div>
+
+      <div id="p-aes" class="pane">
+        <label class="lbl">Payload (Plaintext or Encrypted Base64)</label>
+        <textarea id="ain" placeholder="Enter message or paste ciphertext..."></textarea>
+        <div class="row" style="margin-top:8px">
+          <input type="password" id="apass" placeholder="Secret Passphrase...">
+          <button type="button" onclick="aesRun('e')">ENCRYPT</button>
+          <button type="button" onclick="aesRun('d')">DECRYPT</button>
+          <button type="button" onclick="cp('aout')">COPY</button>
+        </div>
+        <div class="out" id="aout">Awaiting cryptographic operation...</div>
+      </div>
+
+      <div id="p-sha" class="pane">
+        <div class="drop" onclick="document.getElementById('fin').click()">
+          CLICK TO SELECT ANY FILE FOR SHA-256 CHECK (PROCESSED LOCALLY)
+          <input type="file" id="fin" style="display:none" onchange="hFile(this.files[0])">
+        </div>
+        <input id="htxt" placeholder="Or type text for live SHA-256 digest..." oninput="hTxt(this.value)">
+        <div class="row" style="margin-top:8px;align-items:center">
+          <div class="out" id="hout" style="flex:1;margin:0">SHA-256: --</div>
+          <button type="button" onclick="cp('hout')">COPY</button>
+        </div>
+      </div>
+
+      <div id="p-gen" class="pane">
+        <div class="row">
+          <button type="button" onclick="gKey(24)">24-CHAR KEY</button>
+          <button type="button" onclick="gKey(40)">40-CHAR KEY</button>
+          <button type="button" onclick="gHex()">256-BIT HEX</button>
+          <button type="button" onclick="cp('kout')">COPY</button>
+        </div>
+        <div class="out" id="kout">Click any generator button above...</div>
+      </div>
+
+      <div id="p-vlt" class="pane">
+        <label class="lbl">Local Device Vault (Saved Only in Your Browser)</label>
+        <textarea id="vtxt" style="min-height:130px" placeholder="Private operational notes..." oninput="vSave()"></textarea>
+        <div class="row" style="margin-top:8px;justify-content:space-between;align-items:center">
+          <span class="lbl" id="vstat" style="margin:0">STATUS: SYNCED</span>
+          <button type="button" onclick="vClr()">PURGE VAULT</button>
+        </div>
+      </div>
+
+      <div class="foot">
+        <span>END-TO-END AES-256-GCM // MASTER KEY ACTIVE</span>
+        <button type="button" onclick="lock()">LOCK & WIPE KEY</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    const HASH = "e0ba6c4c63c01e62651c1b3025ca6d90d693e6eb04d3d3f964e3d0a041eb1b0d";
+    const RELAYS = ["wss://relay.damus.io", "wss://nos.lol", "wss://relay.primal.net"];
+    let mKey = null, socks = [], seen = new Set(), sk = null, pk = null;
+
+    setInterval(() => {
+      document.getElementById('clk').textContent = 'DOOMSTADT ' + new Date().toLocaleTimeString('en-GB', {timeZone:'Europe/Warsaw',hour12:false}) + ' CET';
+    }, 1000);
+
+    async function sha(s) {
+      const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+      return Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2,'0')).join('');
     }
-    document.getElementById('cipher').addEventListener('keydown', function(e) {
-      if (e.key === 'Enter') verify();
-    });
+
+    async function auth() {
+      const v = document.getElementById('key').value.trim(), m = document.getElementById('msg');
+      if (!v) { m.style.color='#a33636'; m.textContent='ERROR: EMPTY DECRYPTION KEY.'; return; }
+      if (await sha("LATVERIA_AUTH_SALT::" + v) === HASH) {
+        mKey = v; m.style.color='#24824e'; m.textContent='KEY VERIFIED // DECRYPTING STREAM...';
+        setTimeout(() => {
+          document.getElementById('pub').style.display='none';
+          document.getElementById('priv').style.display='block';
+          document.getElementById('box').classList.add('open');
+          document.getElementById('nlabel').textContent='NODE: CASTLE-DOOM // DECRYPTED';
+          document.getElementById('key').value=''; m.textContent='';
+          document.getElementById('vtxt').value = localStorage.getItem('lv_vlt') || '';
+          sync();
+        }, 600);
+      } else {
+        m.style.color='#a33636'; m.textContent='DECRYPTION FAILED // INVALID MASTER KEY.';
+        document.getElementById('key').value='';
+      }
+    }
+
+    function tab(id, b) {
+      document.querySelectorAll('.pane').forEach(p => p.classList.remove('act'));
+      document.querySelectorAll('.tabs button').forEach(x => x.classList.remove('act'));
+      document.getElementById('p-'+id).classList.add('act'); b.classList.add('act');
+    }
+
+    async function dKey(p, s) {
+      const km = await crypto.subtle.importKey("raw", new TextEncoder().encode(p), "PBKDF2", false, ["deriveKey"]);
+      return crypto.subtle.deriveKey({name:"PBKDF2",salt:s,iterations:100000,hash:"SHA-256"}, km, {name:"AES-GCM",length:256}, false, ["encrypt","decrypt"]);
+    }
+
+    async function enc(t, p) {
+      const s = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+      const e = await crypto.subtle.encrypt({name:"AES-GCM",iv}, await dKey(p,s), new TextEncoder().encode(t));
+      const c = new Uint8Array(28 + e.byteLength); c.set(s,0); c.set(iv,16); c.set(new Uint8Array(e),28);
+      return btoa(String.fromCharCode(...c));
+    }
+
+    async function dec(b, p) {
+      const r = Uint8Array.from(atob(b), c => c.charCodeAt(0));
+      const d = await crypto.subtle.decrypt({name:"AES-GCM",iv:r.slice(16,28)}, await dKey(p,r.slice(0,16)), r.slice(28));
+      return new TextDecoder().decode(d);
+    }
+
+    async function sync() {
+      if (!mKey) return;
+      socks.forEach(w => { try{w.close()}catch(e){} }); socks=[]; seen.clear();
+      document.getElementById('feed').innerHTML='';
+      if (!sk && window.NostrTools) { sk = NostrTools.generatePrivateKey(); pk = NostrTools.getPublicKey(sk); }
+      const tag = (await sha("LATVERIA_MASTER_CHANNEL::" + mKey)).slice(0,32);
+      document.getElementById('rstat').textContent = 'RELAY STATUS: CONNECTING...';
+      RELAYS.forEach(u => {
+        const w = new WebSocket(u);
+        w.onopen = () => {
+          document.getElementById('rstat').textContent = 'RELAY STATUS: ONLINE // AUTO-DECRYPTING';
+          w.send(JSON.stringify(["REQ","lv",{kinds:[20000],"#t":[tag],limit:40}]));
+        };
+        w.onmessage = async ev => {
+          try {
+            const m = JSON.parse(ev.data);
+            if (m[0]==="EVENT" && m[2] && !seen.has(m[2].id)) {
+              seen.add(m[2].id);
+              const p = JSON.parse(await dec(m[2].content, mKey));
+              addLine(p.a, p.t, m[2].created_at, m[2].content);
+            }
+          } catch(e){}
+        };
+        socks.push(w);
+      });
+    }
+
+    function esc(s) { return s.replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+    function addLine(a, t, ts, raw) {
+      const f = document.getElementById('feed'), tm = new Date(ts*1000).toLocaleTimeString('en-GB',{hour12:false});
+      const d = document.createElement('div'); d.className='line';
+      d.innerHTML = `<div class="meta"><span>[${tm}] // ${esc(a)}</span><span>VERIFIED AES-256</span></div><div class="ctxt">${esc(t)}</div><div class="csub">RAW: ${esc(raw.slice(0,68))}...</div>`;
+      f.appendChild(d); f.scrollTop = f.scrollHeight;
+    }
+
+    async function send() {
+      const i = document.getElementById('cin'), t = i.value.trim(), a = document.getElementById('alias').value.trim()||'UNKNOWN';
+      if (!t || !mKey || !window.NostrTools) return;
+      i.value = '';
+      const tag = (await sha("LATVERIA_MASTER_CHANNEL::" + mKey)).slice(0,32);
+      const ct = await enc(JSON.stringify({a,t}), mKey);
+      const ev = {kind:20000, created_at:Math.floor(Date.now()/1000), tags:[["t",tag]], content:ct, pubkey:pk};
+      ev.id = NostrTools.getEventHash(ev); ev.sig = NostrTools.getSignature(ev, sk);
+      seen.add(ev.id); addLine(a, t, ev.created_at, ct);
+      socks.forEach(w => { if(w.readyState===1) w.send(JSON.stringify(["EVENT",ev])); });
+    }
+
+    async function aesRun(m) {
+      const t = document.getElementById('ain').value.trim(), p = document.getElementById('apass').value, o = document.getElementById('aout');
+      if (!t || !p) { o.textContent='ERROR: PAYLOAD & PASSPHRASE REQUIRED.'; return; }
+      try { o.textContent = m==='e' ? await enc(t,p) : await dec(t,p); } catch(e) { o.textContent='DECRYPTION FAILED.'; }
+    }
+
+    async function hTxt(v) { document.getElementById('hout').textContent = v ? await sha(v) : 'SHA-256: --'; }
+
+    async function hFile(f) {
+      if(!f) return; const b = await f.arrayBuffer();
+      const h = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b))).map(x=>x.toString(16).padStart(2,'0')).join('');
+      document.getElementById('hout').textContent = f.name + ' -> ' + h;
+    }
+
+    function gKey(l) {
+      const c="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%^&*-_=+", a=crypto.getRandomValues(new Uint32Array(l));
+      let r=""; for(let i=0;i<l;i++) r+=c[a[i]%c.length]; document.getElementById('kout').textContent=r;
+    }
+
+    function gHex() { document.getElementById('kout').textContent = Array.from(crypto.getRandomValues(new Uint8Array(32))).map(b=>b.toString(16).padStart(2,'0')).join(''); }
+    function vSave() { localStorage.setItem('lv_vlt', document.getElementById('vtxt').value); document.getElementById('vstat').textContent='STATUS: SAVED'; }
+    function vClr() { localStorage.removeItem('lv_vlt'); document.getElementById('vtxt').value=''; document.getElementById('vstat').textContent='STATUS: PURGED'; }
+    function cp(id) { navigator.clipboard.writeText(document.getElementById(id).textContent); }
+
+    function lock() {
+      mKey=null; socks.forEach(w=>{try{w.close()}catch(e){}});
+      document.getElementById('feed').innerHTML=''; document.getElementById('priv').style.display='none';
+      document.getElementById('pub').style.display='block'; document.getElementById('box').classList.remove('open');
+      document.getElementById('nlabel').textContent='NODE: DOOMSTADT-01 // ENCRYPTED';
+    }
+
+    document.getElementById('key').addEventListener('keydown', e => { if(e.key==='Enter') auth(); });
+    document.getElementById('cin').addEventListener('keydown', e => { if(e.key==='Enter') send(); });
   </script>
+</body>
+</html>
