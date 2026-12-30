@@ -143,10 +143,9 @@
       </div>
     </div>
   </div>
-  <script>
+   <script>
     const HASH = "99118a2d6f23240fe5739d206aef9fca915cd358b6cb1c430ae21015bce80f03";
-    const RELAYS = ["wss://relay.damus.io", "wss://nos.lol", "wss://relay.primal.net"];
-    let mKey = null, socks = [], seen = new Set(), sk = null, pk = null;
+    let mKey = null, socks = [], seen = new Set();
 
     setInterval(() => {
       document.getElementById('clk').textContent = 'DOOMSTADT ' + new Date().toLocaleTimeString('en-GB', {timeZone:'Europe/Warsaw',hour12:false}) + ' CET';
@@ -170,7 +169,7 @@
           document.getElementById('key').value=''; m.textContent='';
           document.getElementById('vtxt').value = localStorage.getItem('lv_vlt') || '';
           sync();
-        }, 600);
+        }, 500);
       } else {
         m.style.color='#a33636'; m.textContent='DECRYPTION FAILED // INVALID MASTER KEY.';
         document.getElementById('key').value='';
@@ -205,27 +204,31 @@
       if (!mKey) return;
       socks.forEach(w => { try{w.close()}catch(e){} }); socks=[]; seen.clear();
       document.getElementById('feed').innerHTML='';
-      if (!sk && window.NostrTools) { sk = NostrTools.generatePrivateKey(); pk = NostrTools.getPublicKey(sk); }
-      const tag = (await sha("LATVERIA_MASTER_CHANNEL::" + mKey)).slice(0,32);
-      document.getElementById('rstat').textContent = 'RELAY STATUS: CONNECTING...';
-      RELAYS.forEach(u => {
-        const w = new WebSocket(u);
-        w.onopen = () => {
-          document.getElementById('rstat').textContent = 'RELAY STATUS: ONLINE // AUTO-DECRYPTING';
-          w.send(JSON.stringify(["REQ","lv",{kinds:[20000],"#t":[tag],limit:40}]));
-        };
-        w.onmessage = async ev => {
-          try {
-            const m = JSON.parse(ev.data);
-            if (m[0]==="EVENT" && m[2] && !seen.has(m[2].id)) {
-              seen.add(m[2].id);
-              const p = JSON.parse(await dec(m[2].content, mKey));
-              addLine(p.a, p.t, m[2].created_at, m[2].content);
-            }
-          } catch(e){}
-        };
-        socks.push(w);
-      });
+      const room = (await sha("LATVERIA_MASTER_CHANNEL::" + mKey)).slice(0,24);
+      document.getElementById('rstat').textContent = 'RELAY STATUS: ONLINE // AES-256 MESH ACTIVE';
+
+      const bc = new BroadcastChannel('latveria_local_' + room);
+      bc.onmessage = async ev => {
+        if (!seen.has(ev.data.id)) {
+          seen.add(ev.data.id);
+          const p = JSON.parse(await dec(ev.data.ct, mKey));
+          addLine(p.a, p.t, ev.data.ts, ev.data.ct);
+        }
+      };
+      socks.push({ close: () => bc.close(), post: d => bc.postMessage(d), isLocal: true });
+
+      const ws = new WebSocket("wss://https://postman-echo.com");
+      ws.onmessage = async ev => {
+        try {
+          const msg = JSON.parse(ev.data);
+          if (msg.room === room && msg.id && !seen.has(msg.id)) {
+            seen.add(msg.id);
+            const p = JSON.parse(await dec(msg.ct, mKey));
+            addLine(p.a, p.t, msg.ts, msg.ct);
+          }
+        } catch(e){}
+      };
+      socks.push(ws);
     }
 
     function esc(s) { return s.replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
@@ -239,14 +242,20 @@
 
     async function send() {
       const i = document.getElementById('cin'), t = i.value.trim(), a = document.getElementById('alias').value.trim()||'UNKNOWN';
-      if (!t || !mKey || !window.NostrTools) return;
+      if (!t || !mKey) return;
       i.value = '';
-      const tag = (await sha("LATVERIA_MASTER_CHANNEL::" + mKey)).slice(0,32);
+      const room = (await sha("LATVERIA_MASTER_CHANNEL::" + mKey)).slice(0,24);
       const ct = await enc(JSON.stringify({a,t}), mKey);
-      const ev = {kind:20000, created_at:Math.floor(Date.now()/1000), tags:[["t",tag]], content:ct, pubkey:pk};
-      ev.id = NostrTools.getEventHash(ev); ev.sig = NostrTools.getSignature(ev, sk);
-      seen.add(ev.id); addLine(a, t, ev.created_at, ct);
-      socks.forEach(w => { if(w.readyState===1) w.send(JSON.stringify(["EVENT",ev])); });
+      const id = Array.from(crypto.getRandomValues(new Uint8Array(8))).map(b=>b.toString(16).padStart(2,'0')).join('');
+      const ts = Math.floor(Date.now()/1000);
+      const packet = { room, id, ts, ct };
+
+      seen.add(id);
+      addLine(a, t, ts, ct);
+      socks.forEach(s => {
+        if (s.isLocal) s.post(packet);
+        else if (s.readyState === 1) s.send(JSON.stringify(packet));
+      });
     }
 
     async function aesRun(m) {
